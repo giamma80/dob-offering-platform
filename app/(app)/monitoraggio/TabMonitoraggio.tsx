@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n/client';
 
 const TAB = [
   { href: '/monitoraggio/offerte', nome: 'mon.offerte' },
+  { href: '/monitoraggio/margini', nome: 'mon.margini' },
   { href: '/monitoraggio/business-plan', nome: 'mon.bp' },
   { href: '/monitoraggio/business-plan-new', nome: 'mon.bpNew' },
   { href: '/monitoraggio/configurazione', nome: 'mon.configurazione' }

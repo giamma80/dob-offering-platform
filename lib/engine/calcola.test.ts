@@ -558,3 +558,39 @@ describe('specchietto manager', () => {
     }
   });
 });
+
+import { portafoglio } from './index';
+
+describe('cruscotto margini', () => {
+  const mk = (cliente: string, approccio: 'saas' | 'on_premise' | 'entrambi') => {
+    const v = nuovaOfferta(cfg, cliente); v.approccio = approccio; v.soluzione.connettori = ['namirial', 'cleverchain'];
+    return { id: cliente, cliente, stato: 'bozza', approccio, dati: v };
+  };
+  const off = [mk('A', 'saas'), mk('B', 'entrambi'), mk('C', 'on_premise')];
+  const p = portafoglio(() => cfg, off);
+  it('un secondo scenario compare in elenco ma non nei totali', () => {
+    expect(p.righe).toHaveLength(4);
+    expect(p.righe.filter((r) => r.inTotale)).toHaveLength(3);
+    const tot = p.righe.filter((r) => r.inTotale).reduce((a, r) => a + r.prezzo, 0);
+    expect(p.totale.prezzo).toBeCloseTo(tot, 2);
+  });
+  it('totali: margine = prezzo − costo, setup + canone = primo anno', () => {
+    expect(p.totale.margine).toBeCloseTo(p.totale.prezzo - p.totale.costo, 2);
+    expect(p.totale.setup.prezzo + p.totale.canone.prezzo).toBeCloseTo(p.totale.prezzo, 2);
+    expect(p.totale.setup.costo + p.totale.canone.costo).toBeCloseTo(p.totale.costo, 2);
+  });
+  it('costi operativi: somma pari al costo del canone, quote al 100%, ordinati', () => {
+    expect(p.costiOperativi.reduce((a, c) => a + c.costo, 0)).toBeCloseTo(p.totale.canone.costo, 2);
+    expect(p.costiOperativi.reduce((a, c) => a + c.quota, 0)).toBeCloseTo(1, 6);
+    expect(p.costiOperativi[0].costo).toBeGreaterThanOrEqual(p.costiOperativi[p.costiOperativi.length - 1].costo);
+  });
+  it('l\'obiettivo è il margine sul venduto di sistema e segna le offerte sotto', () => {
+    expect(p.obiettivo).toBe(cfg.margineVenduto);
+    expect(p.righe.every((r) => r.sotto === (r.marginePct < cfg.margineVenduto - 0.0005))).toBe(true);
+  });
+  it('portafoglio vuoto: zeri, nessuna divisione per zero', () => {
+    const v = portafoglio(() => cfg, []);
+    expect(v.totale.marginePct).toBe(0);
+    expect(v.costiOperativi).toEqual([]);
+  });
+});
