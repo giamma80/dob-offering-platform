@@ -163,6 +163,26 @@ h1.ttl{font-size:24px;line-height:30px;font-weight:700;color:var(--ink-primary);
 .foot__seg b.on{background:#fff;color:var(--surface-brand)}
 .foot__t{grid-row:2;justify-self:end;font-family:var(--font-numeric);font-size:19px;font-weight:800;color:#fff;
   font-variant-numeric:tabular-nums;white-space:nowrap}
+/* zone di margine: colori leggibili sul blu del footer, uguali nei due temi */
+.foot{--z-neg:#f08b7f;--z-open:#ffba00;--z-pos:#3fc0ab}
+/* bande di prezzo del footer: zone di margine sotto la barra, riferimenti cliccabili sopra */
+.foot__h{grid-row:1;display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+.foot__h .foot__n{grid-row:auto;flex:0 1 auto}
+.foot__chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border:0;border-radius:var(--radius-pill);background:rgba(255,255,255,.10);
+  font:inherit;font-size:11px;font-weight:600;color:#fff;cursor:pointer;font-variant-numeric:tabular-nums}
+.foot__chip:hover{background:rgba(255,255,255,.2)}
+.foot__chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.foot__m{flex:0 0 auto;min-width:48px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.foot__z{position:relative;flex:1 1 auto;min-width:60px;height:22px;display:flex;align-items:center}
+.foot__z::before{content:"";position:absolute;left:0;right:0;height:8px;border-radius:4px;background:var(--zone,rgba(255,255,255,.2))}
+.foot__z input[type=range]{position:relative;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:22px}
+.foot__z input[type=range]::-webkit-slider-runnable-track{background:transparent;height:22px}
+.foot__z input[type=range]::-moz-range-track{background:transparent;height:22px}
+.foot__z input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:22px;border-radius:3px;background:#fff;border:1px solid var(--surface-brand);box-shadow:var(--shadow-knob)}
+.foot__z input[type=range]::-moz-range-thumb{width:6px;height:22px;border-radius:3px;background:#fff;border:1px solid var(--surface-brand);box-shadow:var(--shadow-knob)}
+.foot__ric{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:var(--radius-sm);background:transparent;color:#fff;cursor:pointer}
+.foot__ric:hover{background:rgba(255,255,255,.12)}
+.foot__ric svg{width:14px;height:14px}
 /* tabelle ordinabili */
 .alt-sortable th{padding:0}
 .th-sort{display:flex;align-items:center;gap:6px;width:100%;padding:var(--space-3) var(--space-3) var(--space-2);border:0;background:none;

@@ -594,3 +594,65 @@ describe('cruscotto margini', () => {
     expect(v.costiOperativi).toEqual([]);
   });
 });
+
+describe('soglie delle leve e prezzo del setup scelto', () => {
+  const base = (a: 'saas' | 'on_premise') => { const v = o(); v.approccio = a; v.soluzione.connettori = ['namirial', 'cleverchain']; return v; };
+
+  it('SaaS: canone al pareggio → margine annuo zero; al minimo per l\'obiettivo → margine desiderato', () => {
+    const v = base('saas'); const m = v.prezzo.margineVenduto;
+    const s = calcola(cfg, v).saas.soglie.canone;
+    v.leve.canoneManuale = true;
+    v.leve.canoneSaas = s.pareggio;
+    expect(calcola(cfg, v).saas.annuo.margine).toBeCloseTo(0, 0);
+    v.leve.canoneSaas = s.obiettivo;
+    expect(calcola(cfg, v).saas.annuo.marginePct).toBeCloseTo(m, 3);
+  });
+  it('on-premise: stesso comportamento sulla leva software, con AI inclusa', () => {
+    const v = base('on_premise'); const m = v.prezzo.margineVenduto;
+    v.leve.aiOnPremise = 'incluso'; v.leve.manutenzioneOnPremise.attiva = false;
+    const s = calcola(cfg, v).onPremise.soglie.canone;
+    v.leve.softwareOnPremise = s.pareggio;
+    expect(calcola(cfg, v).onPremise.annuo.margine).toBeCloseTo(0, 0);
+    v.leve.softwareOnPremise = s.obiettivo;
+    expect(calcola(cfg, v).onPremise.annuo.marginePct).toBeCloseTo(m, 3);
+  });
+  it('on-premise: se manutenzione e AI rifatturata coprono già i costi la soglia è zero e il margine resta positivo', () => {
+    const v = base('on_premise');
+    v.leve.aiOnPremise = 'proxy'; v.leve.manutenzioneOnPremise.attiva = true; v.leve.manutenzioneOnPremise.gg = 20;
+    const s = calcola(cfg, v).onPremise.soglie.canone;
+    expect(s.pareggio).toBeGreaterThanOrEqual(0);
+    v.leve.softwareOnPremise = s.pareggio;
+    expect(calcola(cfg, v).onPremise.annuo.margine).toBeGreaterThanOrEqual(-0.5);
+  });
+  it('setup: soglie dal costo; prezzo scelto = pareggio → margine del setup zero, il canone non cambia', () => {
+    const v = base('saas');
+    const a = calcola(cfg, v).saas;
+    expect(a.soglie.setup.pareggio).toBeCloseTo(a.setup.costo + a.customizzazione.costo, 1);
+    expect(a.soglie.setup.obiettivo).toBeCloseTo(a.soglie.setup.pareggio / (1 - v.prezzo.margineVenduto), 1);
+    v.leve.setupManuale = a.soglie.setup.pareggio;
+    const b = calcola(cfg, v).saas;
+    expect(b.setup.prezzo + b.customizzazione.prezzo).toBeCloseTo(a.soglie.setup.pareggio, 2);
+    expect(b.setup.costo + b.customizzazione.costo).toBeCloseTo(a.setup.costo + a.customizzazione.costo, 2);
+    expect(b.licenza.totale).toBeCloseTo(a.licenza.totale, 2);
+    expect(b.setupListino).toBeCloseTo(a.setupListino, 2);
+  });
+  it('setup: lo scalamento è proporzionale e le voci tornano con i totali (specchietto compreso)', () => {
+    const v = base('saas');
+    const a = calcola(cfg, v).saas;
+    v.leve.setupManuale = (a.setup.prezzo + a.customizzazione.prezzo) * 1.25;
+    const b = calcola(cfg, v).saas;
+    const somma = [...b.setup.righe, ...b.setup.quote, ...b.customizzazione.righe, ...b.customizzazione.quote].reduce((x, r) => x + r.prezzo, 0);
+    expect(b.primoAnno.prezzo - b.licenza.totale).toBeCloseTo(v.leve.setupManuale, 2);
+    expect(b.setup.prezzo / a.setup.prezzo).toBeCloseTo(1.25, 6);
+    expect(somma).toBeLessThanOrEqual(v.leve.setupManuale + 0.01);
+    const m = specchiettoManager(cfg, v, 'saas');
+    expect(m.setup.listino).toBeCloseTo(v.leve.setupManuale, 2);
+  });
+  it('senza prezzo scelto nulla cambia', () => {
+    const v = base('saas');
+    const a = calcola(cfg, v).saas;
+    v.leve.setupManuale = a.setupListino;
+    const b = calcola(cfg, v).saas;
+    expect(b.primoAnno.prezzo).toBeCloseTo(a.primoAnno.prezzo, 4);
+  });
+});

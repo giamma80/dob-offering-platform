@@ -39,6 +39,11 @@ export interface Scenario {
   annuo: { margine: number; marginePct: number };
   soglia: number;            // canone minimo: sotto, avviso
   sottoSoglia: boolean;
+  /** prezzi di riferimento per le due leve: pareggio (margine zero) e minimo per il margine desiderato.
+     Canone: valore della leva software; setup: prezzo di messa in opera, con customizzazioni e infrastruttura. */
+  soglie: { canone: { pareggio: number; obiettivo: number }; setup: { pareggio: number; obiettivo: number } };
+  /** prezzo del setup a listino, prima di un eventuale prezzo scelto a mano */
+  setupListino: number;
 }
 
 export interface Risultato {
@@ -316,7 +321,8 @@ export function calcola(cfg: Config, o: Offerta): Risultato {
   const ricSaas = [...ricBase, ...ricAiSaas, ...ricVincoli(licSaas)];
   const saas = scenario(o.approccio !== 'on_premise', setupSaas, customizzazione,
     { totale: licSaas, software: canoneSaas, consumo: cons.totale, manutenzione: 0, aiRifatturata: 0 },
-    ricSaas, costoModello ? canoneCosto : (m >= 1 ? 0 : costoBaseSaas / (1 - m)), canoneSaas);
+    ricSaas, costoModello ? canoneCosto : (m >= 1 ? 0 : costoBaseSaas / (1 - m)), canoneSaas,
+    { ricAt: (lic) => [...ricBase, ...ricAiSaas, ...ricVincoli(lic)], altriLic: cons.totale, margine: m, setupManuale: o.leve.setupManuale });
 
   /* On-premise */
   const ai = o.leve.aiOnPremise;
@@ -326,14 +332,15 @@ export function calcola(cfg: Config, o: Offerta): Risultato {
   const aiRif = ai === 'proxy' && m < 1 ? aiAnno / (1 - m) : 0;
   const consOnp = o.prezzo.consumoOnPremise ? cons.totale : 0;
   const licOnp = o.leve.softwareOnPremise + prezzoMan + aiRif + consOnp;
-  const ricOnp: VoceRicorrente[] = [
+  const ricOnpBase: VoceRicorrente[] = [
     ...(ai !== 'cliente' ? [{ id: 'ai', nome: ai === 'proxy' ? 'Elaborazione AI in proxy' : 'Elaborazione AI inclusa', costo: aiAnno }] : []),
-    ...(man.attiva ? [{ id: 'manutenzione', nome: 'Manutenzione on-premise', costo: costoMan }] : []),
-    ...ricVincoli(licOnp)
+    ...(man.attiva ? [{ id: 'manutenzione', nome: 'Manutenzione on-premise', costo: costoMan }] : [])
   ];
+  const ricOnp: VoceRicorrente[] = [...ricOnpBase, ...ricVincoli(licOnp)];
   const onPremise = scenario(o.approccio !== 'saas', setupOnp, customizzazione,
     { totale: licOnp, software: o.leve.softwareOnPremise, consumo: consOnp, manutenzione: prezzoMan, aiRifatturata: aiRif },
-    ricOnp, ai === 'incluso' ? aiAnno : 0, o.leve.softwareOnPremise);
+    ricOnp, ai === 'incluso' ? aiAnno : 0, o.leve.softwareOnPremise,
+    { ricAt: (lic) => [...ricOnpBase, ...ricVincoli(lic)], altriLic: prezzoMan + aiRif + consOnp, margine: m, setupManuale: o.leve.setupManuale });
 
   const cap = cfg.capacita;
   const capacita = cap ? { totale: cap.pratichePerAnno, impegnate: cap.praticheImpegnate, usata: cap.praticheImpegnate + volume,
@@ -348,8 +355,11 @@ function scenario(
   licenza: Scenario['licenza'],
   ricorrenti: VoceRicorrente[],
   soglia: number,
-  canone: number
+  canone: number,
+  opz: { ricAt: (lic: number) => VoceRicorrente[]; altriLic: number; margine: number; setupManuale?: number }
 ): Scenario {
+  const setupListino = setup.prezzo + customizzazione.prezzo;
+  ({ setup, customizzazione } = scalaPrezzi(setup, customizzazione, opz.setupManuale));
   const costoRicorrente = ricorrenti.reduce((a, v) => a + v.costo, 0);
   const infra = setup.infrastruttura;
   const reevoPrezzo = setup.prezzo - setup.righe.concat(setup.quote).reduce((a, r) => a + r.prezzo, 0);
@@ -373,8 +383,41 @@ function scenario(
       marginePct: licenza.totale ? (licenza.totale - costoRicorrente) / licenza.totale : 0
     },
     soglia,
-    sottoSoglia: canone < soglia
+    sottoSoglia: canone < soglia,
+    soglie: {
+      canone: sogliaCanone(opz.ricAt, opz.altriLic, opz.margine),
+      setup: sogliaSetup(setup.costo + customizzazione.costo, opz.margine)
+    },
+    setupListino
   };
+}
+
+/** Il prezzo del setup scelto a mano scala in proporzione tutte le voci di prezzo; i costi non cambiano. */
+function scalaPrezzi(setup: Scenario['setup'], cust: Blocco, prezzo: number | undefined) {
+  const listino = setup.prezzo + cust.prezzo;
+  if (prezzo === undefined || !(listino > 0)) return { setup, customizzazione: cust };
+  const k = Math.max(0, prezzo) / listino;
+  const mappa = new Map<Riga, Riga>();
+  const sc = (r: Riga) => { const n = { ...r, prezzo: r.prezzo * k }; mappa.set(r, n); return n; };
+  const righe = setup.righe.map(sc), quote = setup.quote.map(sc);
+  const infrastruttura = setup.infrastruttura.map((r) => mappa.get(r) ?? sc(r));
+  return {
+    setup: { ...setup, righe, quote, infrastruttura, prezzo: setup.prezzo * k },
+    customizzazione: { ...cust, righe: cust.righe.map(sc), quote: cust.quote.map(sc), prezzo: cust.prezzo * k }
+  };
+}
+
+/** Costi ricorrenti come funzione affine della licenza (a + b·licenza): le riserve in % pesano sul prezzo,
+   quindi il prezzo per un dato margine è a ÷ (1 − margine − b). Il risultato è il valore della sola leva software. */
+function sogliaCanone(ricAt: (lic: number) => VoceRicorrente[], altriLic: number, margine: number) {
+  const tot = (lic: number) => ricAt(lic).reduce((a, v) => a + v.costo, 0);
+  const a = tot(0), b = (tot(1000) - a) / 1000;
+  const prezzo = (mg: number) => Math.max(0, a / Math.max(0.01, 1 - mg - b) - altriLic);
+  return { pareggio: r2(prezzo(0)), obiettivo: r2(prezzo(margine)) };
+}
+
+function sogliaSetup(costo: number, margine: number) {
+  return { pareggio: r2(costo), obiettivo: r2(margine < 1 ? costo / (1 - margine) : costo) };
 }
 
 /** Margine cumulato su un orizzonte di anni (sostenibilità). */

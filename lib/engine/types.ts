@@ -106,6 +106,8 @@ export interface Config {
     manutenzioneOnPremise: { attiva: boolean; gg: number; figura: FiguraId };
     /** modello "costo": il canone SaaS è quello calcolato dal costo, finché non lo si imposta a mano */
     canoneManuale?: boolean;
+    /** prezzo scelto a mano per il setup (messa in opera, customizzazioni e infrastruttura); se manca, è quello a listino */
+    setupManuale?: number;
   };
   scaglioni: Scaglione[];
   investimento: { sviluppo: number; amPrimoAnno: number };

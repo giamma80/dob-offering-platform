@@ -329,12 +329,12 @@ export function EditorOfferta({ id, fase, cfg, iniziale, solaLettura, versione }
             </Card>
             <Card {...cp("a-app")}>
               <div className="scelta">
-                {(['saas', 'on_premise', 'entrambi'] as const).map((a) => (
+                {(['saas', 'on_premise'] as const).map((a) => (
                   <label key={a} className={`scelta__c${o.approccio === a ? ' on' : ''}`}>
                     <input type="radio" name="approccio" checked={o.approccio === a} disabled={solaLettura}
                       onChange={() => upd((x) => { x.approccio = a; }, 'approccio')} />
                     <h3>{t(`approccio.${a}` as Chiave)}</h3>
-                    <span className="v">{a === 'saas' ? euro(r.saas.primoAnno.prezzo) : a === 'on_premise' ? euro(r.onPremise.primoAnno.prezzo) : '—'}</span>
+                    <span className="v">{euro(a === 'saas' ? r.saas.primoAnno.prezzo : r.onPremise.primoAnno.prezzo)}</span>
                   </label>
                 ))}
               </div>
@@ -948,6 +948,9 @@ export function EditorOfferta({ id, fase, cfg, iniziale, solaLettura, versione }
       <Footer o={o} r={r} solaLettura={solaLettura}
         onCanone={(v) => upd((x) => { x.leve.canoneSaas = v; x.leve.canoneManuale = true; }, 'leve.canoneSaas')}
         onSoftware={(v) => upd((x) => { x.leve.softwareOnPremise = v; }, 'leve.softwareOnPremise')}
+        onSetup={(v) => upd((x) => { x.leve.setupManuale = v; }, 'leve.setupManuale')}
+        onRipristinaCanone={() => upd((x) => { x.leve.canoneManuale = false; }, 'leve.canoneSaas')}
+        onRipristinaSetup={() => upd((x) => { delete x.leve.setupManuale; }, 'leve.setupManuale')}
         onAi={(m) => upd((x) => { x.leve.aiOnPremise = m; }, 'leve.aiOnPremise')} />
       <Toast toast={toast} />
     </>

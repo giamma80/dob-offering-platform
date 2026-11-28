@@ -133,7 +133,7 @@ export const CONFIG_DEFAULT: Config = {
 export function nuovaOfferta(cfg: Config, cliente = ''): Offerta {
   return {
     cliente,
-    approccio: 'entrambi',
+    approccio: 'saas',
     assessment: {
       volumeAnnuo: 20000, crescita: 0.30, documentiPerPratica: cfg.ai.documentiPerPratica, sistemi: [],
       light: false, moduli: (cfg.moduli ?? []).map((m) => m.id), opzioniModuli: {}
