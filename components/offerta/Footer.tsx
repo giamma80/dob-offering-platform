@@ -5,18 +5,18 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ModalitaAi, Offerta, Risultato } from '@/lib/engine';
 import { useT } from '@/lib/i18n/client';
-import { euro, perc } from '@/lib/ui/formato';
+import { euro, importo, perc } from '@/lib/ui/formato';
 import { Icona } from '@/components/Icona';
 
 /* Leve commerciali: footer fisso su due righe, etichette sopra e controlli sotto (mockup guscio.py FOOTER). */
 function CampoPrezzo({ etichetta, valore, onChange, disabilitata }: {
   etichetta: string; valore: number; onChange: (v: number) => void; disabilitata?: boolean;
 }) {
-  const [testo, setTesto] = useState(valore.toLocaleString('it-IT'));
-  useEffect(() => setTesto(valore.toLocaleString('it-IT')), [valore]);
+  const [testo, setTesto] = useState(importo(valore));
+  useEffect(() => setTesto(importo(valore)), [valore]);
   const conferma = () => {
     const v = leggiNumero(testo);
-    if (Number.isFinite(v) && v >= 0) onChange(v); else setTesto(valore.toLocaleString('it-IT'));
+    if (Number.isFinite(v) && v >= 0) onChange(v); else setTesto(importo(valore));
   };
   return (
     <span className="foot__v">
