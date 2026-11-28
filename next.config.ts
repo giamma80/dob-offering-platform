@@ -2,6 +2,12 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: '/monitoraggio/costi-sistema', destination: '/monitoraggio/configurazione/costi-sistema', permanent: true },
+      { source: '/monitoraggio/parametri', destination: '/monitoraggio/configurazione/parametri', permanent: true }
+    ];
+  },
   async headers() {
     return [{
       source: '/(.*)',
