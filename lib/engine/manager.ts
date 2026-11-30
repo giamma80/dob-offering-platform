@@ -1,5 +1,5 @@
 import type { Config, Offerta } from './types';
-import { calcola, r2 } from './calcola';
+import { calcola, ocrIncluso, r2 } from './calcola';
 
 /* Specchietto manager: la stessa vista dello specchietto cliente, con i costi e il margine,
    divisa in setup (una tantum) e canone (ogni anno). Il prezzo di ciascuna sezione si può
@@ -23,6 +23,8 @@ export interface SpecchiettoManager {
   setup: SezioneManager;
   canone: SezioneManager;
   primoAnno: { prezzo: number; costo: number; margine: number; marginePct: number };
+  /** piattaforma OCR document management: inclusa o no, con i documenti per transazione */
+  ocr: { incluso: boolean; documenti: number };
 }
 
 const nonZero = <T>(xs: T[], f: (x: T) => number) => xs.filter((x) => Math.abs(f(x)) > 0.004);
@@ -61,7 +63,8 @@ export function specchiettoManager(cfg: Config, o: Offerta, sc: 'saas' | 'on_pre
     x.ricorrenti.map((v) => ({ id: v.id, nome: v.nome, costo: v.costo })),
     [{ id: 'software', prezzo: x.licenza.software }, { id: 'consumo', prezzo: x.licenza.consumo },
       { id: 'manutenzione', prezzo: x.licenza.manutenzione }, { id: 'ai', prezzo: x.licenza.aiRifatturata }]);
-  return { scenario: sc, setup, canone, primoAnno: totali(setup, canone) };
+  return { scenario: sc, setup, canone, primoAnno: totali(setup, canone),
+    ocr: { incluso: ocrIncluso(o), documenti: ocrIncluso(o) ? o.assessment.documentiPerPratica : 0 } };
 }
 
 /** Sposta il prezzo di una sezione: le voci si scalano in proporzione, il margine si ricalcola. */

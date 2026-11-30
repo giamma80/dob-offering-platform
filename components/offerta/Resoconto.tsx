@@ -61,6 +61,10 @@ export function Sintesi({ cfg, o, r }: Props) {
           <span className="muted" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 600 }}>{o.assessment.light ? t('as.light') : t('re.piattaformaCompleta')}</span>
         </div>
         <div className="alt-card__body" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <p style={{ flexBasis: '100%', margin: 0, display: 'flex', justifyContent: 'space-between' }}>
+            <strong>{o.assessment.ocr !== false ? t('sp.ocr', { n: o.assessment.documentiPerPratica }) : t('sp.ocrNo')}</strong>
+            <span style={{ fontWeight: 700 }}>{t(o.assessment.ocr !== false ? 'sp.ocrIncluso' : 'sp.ocrNonIncluso')}</span>
+          </p>
           {(cfg.moduli ?? []).map((m) => (
             <span key={m.id} className={`alt-badge ${att.includes(m.id) ? 'alt-badge--incluso' : 'alt-badge--escluso'}`}
               style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12, opacity: att.includes(m.id) ? 1 : 0.55 }}>{m.nome}</span>

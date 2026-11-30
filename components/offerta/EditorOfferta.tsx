@@ -402,6 +402,11 @@ export function EditorOfferta({ id, fase, cfg, iniziale, solaLettura, versione }
                   onChange={(v) => upd((x) => { x.assessment.crescita = v / 100; }, 'assessment.crescita')} />
                 <CampoNumero etichetta={t('as.documenti')} valore={o.assessment.documentiPerPratica} min={0}
                   onChange={(v) => upd((x) => { x.assessment.documentiPerPratica = v; }, 'assessment.documentiPerPratica')} />
+                <label className="alt-switch" title={t('as.ocrTip')}>
+                  <input type="checkbox" checked={o.assessment.ocr !== false} disabled={solaLettura}
+                    onChange={(e) => upd((x) => { x.assessment.ocr = e.target.checked; }, 'assessment.ocr')} />
+                  <span className="alt-switch__box" aria-hidden="true" /><span>{t('as.ocr')}</span>
+                </label>
               </div>
             </Card>
             <Card {...cp("a-vin")}>

@@ -106,6 +106,12 @@ export default async function Specchietto({ params, searchParams }: {
                   </>)}
                 </tbody>
               </table>
+              <table className="alt-table" style={{ fontSize: 15, marginTop: 18 }}>
+                <tbody><tr>
+                  <td style={{ padding: '13px 14px' }}><strong>{s.ocr.incluso ? t('sp.ocr', { n: s.ocr.documenti }) : t('sp.ocrNo')}</strong></td>
+                  <td className="is-num" style={{ padding: '13px 14px', fontWeight: 700 }}>{t(s.ocr.incluso ? 'sp.ocrIncluso' : 'sp.ocrNonIncluso')}</td>
+                </tr></tbody>
+              </table>
               {s.moduli.length > 0 && (<>
                 <p style={{ margin: '22px 0 8px', fontSize: 12, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--ink-muted)' }}>
                   {t('sp.moduli')}

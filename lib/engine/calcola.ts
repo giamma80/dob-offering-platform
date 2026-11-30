@@ -106,8 +106,18 @@ export function consumo(scaglioni: Scaglione[], volume: number) {
 /* ------------------------------------------------------------------ moduli DOB */
 
 /** Moduli inclusi: tutti nella piattaforma completa, quelli scelti in configurazione light. */
+/** OCR document management incluso nell'offerta (di default sì). */
+export function ocrIncluso(o: Offerta): boolean {
+  return o.assessment.ocr !== false;
+}
+
+/** Documenti per transazione che la piattaforma analizza: zero se l'OCR è spento. */
+export function documentiAnalizzati(o: Offerta): number {
+  return ocrIncluso(o) ? o.assessment.documentiPerPratica : 0;
+}
+
 export function moduliAttivi(cfg: Config, o: Offerta): string[] {
-  const mod = cfg.moduli ?? [];
+  const mod = (cfg.moduli ?? []).filter((m) => m.id !== 'ocr' || ocrIncluso(o));
   if (!o.assessment.light) return mod.map((m) => m.id);
   return mod.filter((m) => m.nativo || (o.assessment.moduli ?? []).includes(m.id)).map((m) => m.id);
 }
@@ -116,7 +126,7 @@ export function moduliAttivi(cfg: Config, o: Offerta): string[] {
 export function fattoreImpianto(cfg: Config, o: Offerta): number {
   const mod = cfg.moduli ?? [];
   const tot = mod.reduce((a, m) => a + m.peso, 0);
-  if (!o.assessment.light || !tot) return 1;
+  if ((!o.assessment.light && ocrIncluso(o)) || !tot) return 1;
   const att = moduliAttivi(cfg, o);
   return mod.filter((m) => att.includes(m.id)).reduce((a, m) => a + m.peso, 0) / tot;
 }
@@ -255,7 +265,7 @@ export function calcola(cfg: Config, o: Offerta): Risultato {
   const setupOnp = { ...setupCon(cicdOn
     ? [{ id: target.id, nome: `Adeguamento ${target.nome}`, gg: o.stima.gg[target.id] ?? target.gg, figura: target.figura }] : []), reevoServizi: 0 };
 
-  const aiAnno = volume * o.assessment.documentiPerPratica * cfg.ai.perDocumento;
+  const aiAnno = volume * documentiAnalizzati(o) * cfg.ai.perDocumento;
 
   /* Vincoli */
   const attivo = (id: string) => !!o.vincoli[id as keyof Offerta['vincoli']];
@@ -274,7 +284,7 @@ export function calcola(cfg: Config, o: Offerta): Risultato {
   /* Modello "costo": il prezzo del consumo e il canone discendono dal costo, in modo che il margine sia quello dichiarato.
      Le riserve in percentuale della licenza (penali KPI) stringono il divisore; i vincoli fissi si sommano al costo del canone. */
   const costoModello = cfg.consumo?.modello === 'costo';
-  const costoPratica = o.assessment.documentiPerPratica * cfg.ai.perDocumento + (cfg.consumo?.costoExtraPratica ?? 0);
+  const costoPratica = documentiAnalizzati(o) * cfg.ai.perDocumento + (cfg.consumo?.costoExtraPratica ?? 0);
   const fissiVincoli = cfg.vincoli.reduce((a, v) => {
     if (!attivo(v.id)) return a;
     if (v.effetto.tipo === 'ricorrente_fisso') return a + importoVincolo(v.id, v.effetto.importo);

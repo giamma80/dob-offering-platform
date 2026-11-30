@@ -656,3 +656,27 @@ describe('soglie delle leve e prezzo del setup scelto', () => {
     expect(b.primoAnno.prezzo).toBeCloseTo(a.primoAnno.prezzo, 4);
   });
 });
+
+describe('OCR document management disattivabile', () => {
+  const base = () => nuovaOfferta(cfg, 'Test');
+  it('incluso di default: documenti, modulo e costo AI presenti', () => {
+    const o = base();
+    expect(specchietto(cfg, o, 'saas').ocr).toEqual({ incluso: true, documenti: o.assessment.documentiPerPratica });
+    expect(specchiettoManager(cfg, o, 'saas').ocr.incluso).toBe(true);
+    expect(moduliAttivi(cfg, o)).toContain('ocr');
+  });
+  it('spento: nessun documento, modulo fuori, costo AI a zero, setup non più alto', () => {
+    const on = base(); const off = base(); off.assessment.ocr = false;
+    expect(specchietto(cfg, off, 'saas').ocr).toEqual({ incluso: false, documenti: 0 });
+    expect(specchiettoManager(cfg, off, 'saas').ocr.incluso).toBe(false);
+    expect(moduliAttivi(cfg, off)).not.toContain('ocr');
+    expect(specchietto(cfg, off, 'saas').moduli).not.toContain('OCR ed Elaborazione Documentale');
+    expect(calcola(cfg, off).saas.setup.prezzo).toBeLessThanOrEqual(calcola(cfg, on).saas.setup.prezzo);
+    const costo = (x: typeof on) => calcola(cfg, x).saas.ricorrenti.reduce((a, v) => a + v.costo, 0);
+    expect(costo(off)).toBeLessThanOrEqual(costo(on));
+  });
+  it('lo specchietto cliente non espone dati interni nemmeno con OCR spento', () => {
+    const off = base(); off.assessment.ocr = false;
+    expect(JSON.stringify(specchietto(cfg, off, 'saas'))).not.toMatch(/reevo|n8n|margine|costo/i);
+  });
+});

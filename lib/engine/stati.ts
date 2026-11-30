@@ -1,5 +1,5 @@
 import type { Offerta } from './types';
-import { calcola, moduliAttivi } from './calcola';
+import { calcola, moduliAttivi, ocrIncluso } from './calcola';
 import { architetturaCliente } from './architettura';
 import type { Config } from './types';
 
@@ -47,6 +47,8 @@ export interface Specchietto {
   /** moduli DOB inclusi: è tutto ciò che il cliente ha scelto */
   moduli: string[];
   light: boolean;
+  /** piattaforma OCR document management: inclusa o no, con i documenti per transazione (solo se inclusa) */
+  ocr: { incluso: boolean; documenti: number };
   /** grafico dell'architettura: solo caselle accese o spente */
   architettura: ReturnType<typeof architetturaCliente>;
 }
@@ -92,6 +94,7 @@ export function specchietto(cfg: Config, o: Offerta, sc: 'saas' | 'on_premise'):
     extra: r.vincoliUnaTantum.map((u) => ({ voce: u.nome, importo: u.prezzo })),
     moduli: (cfg.moduli ?? []).filter((m) => moduliAttivi(cfg, o).includes(m.id)).map((m) => m.nome),
     light: !!o.assessment.light,
+    ocr: { incluso: ocrIncluso(o), documenti: ocrIncluso(o) ? o.assessment.documentiPerPratica : 0 },
     architettura: architetturaCliente(cfg, o)
   };
 }

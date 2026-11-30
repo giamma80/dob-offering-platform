@@ -169,6 +169,8 @@ export interface Offerta {
     volumeAnnuo: number;
     crescita: number;
     documentiPerPratica: number;
+    /** piattaforma OCR document management: spenta per le offerte senza analisi di documenti (assente = inclusa) */
+    ocr?: boolean;
     sistemi: (Sistema | string)[];   // string: formato precedente, normalizzato dal motore
     /** opzioni a classi dei moduli: { [idModulo]: { attiva, classi } } */
     opzioniModuli?: Record<string, { attiva: boolean; classi: number }>;

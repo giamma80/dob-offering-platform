@@ -86,6 +86,10 @@ export function VistaManager({ iniziale }: { iniziale: SpecchiettoManager }) {
   return (
     <>
       <main className="content">
+        <div className="alt-card"><div className="alt-card__body" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+          <strong>{m.ocr.incluso ? t('sp.ocr', { n: m.ocr.documenti }) : t('sp.ocrNo')}</strong>
+          <span style={{ fontWeight: 700 }}>{t(m.ocr.incluso ? 'sp.ocrIncluso' : 'sp.ocrNonIncluso')}</span>
+        </div></div>
         {sezione('setup', m.setup, setSetup)}
         {sezione('canone', m.canone, setCanone)}
       </main>
